@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Storyverse launch videos</title>
+<style>
+@font-face{font-family:Syne;font-weight:700;src:url(play/fonts/Syne-Bold.ttf)}
+@font-face{font-family:Poppins;font-weight:300;src:url(play/fonts/Poppins-Light.otf)}
+@font-face{font-family:Poppins;font-weight:400;src:url(play/fonts/Poppins-Regular.otf)}
+@font-face{font-family:Poppins;font-weight:500;src:url(play/fonts/Poppins-Medium.otf)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#fafafa;color:#0a0a0a;font-family:Poppins,system-ui,sans-serif;overflow:hidden}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.stage{position:fixed;inset:0;overflow:hidden;background:#fafafa}
+video{position:absolute;left:0;top:0;width:100px;transform-origin:0 0;display:block;will-change:transform}
+/* 句号：停在网页上时是一扇可以掀开的小门 */
+.dot{position:absolute;left:0;top:0;border:0;padding:0;background:none;cursor:pointer;transform-origin:0 100%;transition:scale .5s cubic-bezier(.16,1,.3,1)}
+.dot i{position:absolute;inset:0;background:url(play/images/peek.jpg) center/cover,#0a0a0a}
+.dot b{position:absolute;inset:-1px;background:#0a0a0a;transform-origin:100% 50%;transition:transform .55s cubic-bezier(.16,1,.3,1)}
+.hold .dot:is(:hover,:focus-visible){scale:3.4}
+.hold .dot:is(:hover,:focus-visible) b{transform:perspective(300px) rotateY(112deg)}
+.dot::after{content:"";position:absolute;inset:-14px}
+.dot:focus-visible{outline:2px solid #0a0a0a;outline-offset:3px}
+body:not(.hold) .dot{visibility:hidden}
+/* 导航：白底时黑字，白纸掉下来以后变白字；放片子时只留 logo 和按钮 */
+nav{position:fixed;inset:0 0 auto;z-index:3;display:flex;align-items:center;gap:32px;padding:18px clamp(20px,5vw,72px);color:#0a0a0a;font-size:14px;font-weight:500;transition:color .4s}
+nav a{transition:opacity .4s,background-color .4s,color .4s}
+nav img{filter:invert(1);transition:filter .4s}
+.dark nav{color:#fafafa}.dark nav img{filter:none}
+body:not(.hold) nav a:not(.logo):not(.cta){opacity:0;pointer-events:none}
+nav img{height:34px;width:auto;display:block;margin-right:auto}
+nav a{color:inherit;text-decoration:none;white-space:nowrap}
+nav a:not(.cta):not(.logo):hover{text-decoration:underline;text-underline-offset:5px}
+nav .logo{margin-right:auto}
+nav .cta{background:#0a0a0a;color:#fafafa;padding:12px 28px}
+.dark nav .cta{background:#fafafa;color:#0a0a0a}
+nav a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.sub{position:fixed;z-index:2;left:clamp(20px,6.9vw,140px);bottom:clamp(28px,8vh,88px);max-width:26ch;font-weight:300;font-size:clamp(16px,1.4vw,22px);line-height:1.5;transition:opacity .5s,translate .7s cubic-bezier(.16,1,.3,1)}
+body:not(.hold) .sub{opacity:0;translate:0 14px;pointer-events:none}
+@media(max-width:820px){nav a:not(.logo):not(.cta){display:none}nav .cta{padding:10px 18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="hold">
+<nav aria-label="Main"><a class="logo" href="index.html" aria-label="Storyverse, home"><img src="play/images/logo-white.png" alt=""></a><a href="https://launch.storyverseai.art/#packages" target="_blank" rel="noopener">Packages</a><a href="https://launch.storyverseai.art/branded-microdrama" target="_blank" rel="noopener">Branded microdramas</a><a href="https://storyverseai.art" target="_blank" rel="noopener">Story Sisters Studio ↗</a><a class="cta" href="https://launch.storyverseai.art/#book" target="_blank" rel="noopener">Book a call</a></nav>
+<main class="stage">
+  <h1 class="sr">Viral videos for tech companies.</h1>
+  <video id="v" src="play/hero.mp4" poster="play/images/poster.jpg" muted playsinline preload="auto" aria-hidden="true"></video>
+  <button class="dot" id="dot" aria-label="Play the film"><i></i><b></b></button>
+</main>
+<p class="sub">Launch films, monthly series and paid ads for Series A+ marketing teams.</p>
+<script>
+const v=document.getElementById('v'),dot=document.getElementById('dot'),B=document.body,HOLD=2600,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const DX=.71378,DY=.35603,DS=.0153;              // 句号在画面里的位置和大小（都按画面宽度算）
+const ease=x=>(x=Math.min(1,Math.max(0,x)),x*x*(3-2*x)),mix=(a,b,k)=>a+(b-a)*k;
+// 竖屏手机只看得到画面的三分之一：每个时间点主角在画面横向哪里（0 左，1 右）
+const F=[[0,.76],[1.1,.8],[5.6,.76],[7,.7],[7.8,.56],[8.6,.5],[60,.5]];
+const focus=t=>{let i=F.findIndex(p=>p[0]>t);if(i<0)return F.at(-1)[1];if(!i)return F[0][1];const[a,b]=[F[i-1],F[i]];return mix(a[1],b[1],ease((t-a[0])/(b[0]-a[0])))};
+let timer;
+function lay(){
+  const W=innerWidth,H=innerHeight,T=v.duration||30,t=B.classList.contains('hold')?0:v.currentTime;
+  const k=ease(t/1.1)*(1-ease((t-(T-2.75))/.55));          // 0=像网页，1=铺满
+  const a=W/H<1?{w:W*1.36,x:-W*.045,y:(H-W*1.36*9/16)/2}:{w:Math.min(W,H*16/9),x:0,y:0};
+  if(W/H>=1){a.x=(W-a.w)/2;a.y=(H-a.w*9/16)/2}
+  const cw=Math.max(W,H*16/9),f=W/H>1.2?mix(.45,.5,ease((t-5.5)/2)):focus(t),c={w:cw,x:Math.min(0,Math.max(W-cw,W/2-cw*f)),y:(H-cw*9/16)/2},w=mix(a.w,c.w,k),x=mix(a.x,c.x,k),y=mix(a.y,c.y,k);
+  v.style.transform=`translate(${x}px,${y}px) scale(${w/100})`;
+  const s=w*DS;dot.style.width=dot.style.height=s+'px';dot.style.translate=`${x+w*DX-s/2}px ${y+w*DY-s/2}px`;
+  B.classList.toggle('dark',t>5.25&&t<T-3.1);
+  requestAnimationFrame(lay);
+}
+function hold(){B.classList.add('hold');v.pause();v.currentTime=0;clearTimeout(timer);if(!still)timer=setTimeout(go,HOLD)}
+function go(){if(dot.matches(':hover,:focus-visible')&&go.auto!==false){timer=setTimeout(go,400);return}play()}   // 正在偷看就等一等
+function play(){clearTimeout(timer);v.currentTime=0;v.play().then(()=>B.classList.remove('hold')).catch(()=>{})}
+dot.onclick=play;v.onended=hold;
+document.onvisibilitychange=()=>{if(document.hidden)v.pause();else if(!B.classList.contains('hold'))v.play()};
+hold();lay();
+</script>
+<style>.all-v{position:fixed;left:0;top:50%;z-index:2147483000;width:44px;height:52px;margin-top:-26px;display:block}.all-v i{position:absolute;left:0;top:0;width:30px;height:52px;background:#0a0a0a;outline:1px solid #ffffff59;transition:transform .2s}.all-v svg{position:absolute;left:8px;top:19px;width:14px;height:14px;fill:#fff}.all-v:hover i{transform:scaleX(1.3);transform-origin:0 50%}.all-v:focus-visible{outline:3px solid #5b7bff}@media(max-width:820px){.all-v{width:30px}.all-v i{width:16px}.all-v svg{left:3px;width:10px;height:10px;top:21px}}@media print{.all-v{display:none}}</style><a class="all-v" href="index.html" aria-label="All versions" title="All versions"><i></i><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 0h6v6H0zM8 0h6v6H8zM0 8h6v6H0zM8 8h6v6H8z"/></svg></a><style>.ey-c{position:fixed;right:14px;bottom:10px;z-index:2147482999;font:400 12px/1 Poppins,Arial,sans-serif;letter-spacing:0;color:#fff;opacity:.42;mix-blend-mode:difference;pointer-events:none;user-select:none;-webkit-user-select:none;white-space:nowrap}@media(max-width:820px){.ey-c{right:8px;bottom:6px;font-size:10px}}</style><div class="ey-c">© 2026 Emily Yi</div></body>
+</html>
